@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Icon Composer 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:       #16102A;
+      --panel:    #1C1530;
+      --card:     #231B38;
+      --card2:    #2A2240;
+      --hover:    rgba(255,255,255,0.04);
+      --active:   rgba(255,255,255,0.08);
+      --bd:       rgba(255,255,255,0.08);
+      --bd2:      rgba(255,255,255,0.14);
+      --accent:   #7C5CFC;
+      --t1: #FFFFFF;
+      --t2: rgba(255,255,255,0.55);
+      --t3: rgba(255,255,255,0.30);
+      --t4: rgba(255,255,255,0.16);
+      --ok: #4ADE80;
+      --sw: 300px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* Disable text cursor everywhere by default */
+    * { user-select: none; -webkit-user-select: none; cursor: default; }
+
+    /* Re-enable only for actual text inputs */
+    input[type=number], input[type=text], textarea {
+      user-select: text; -webkit-user-select: text; cursor: text;
+    }
+    input[type=range]  { cursor: pointer; }
+    button, [data-mat], [data-grid], [data-bg], [data-fmt], [data-sz],
+    .dz, .mat-card, .lib-item, .g9-btn, .bg-btn, .tog-pill,
+    .exp-btn-main, .empty-btn, .import-btn-rp, .modal-close,
+    .modal-cancel, .modal-confirm, .lib-del, .fmt-btn, .size-btn {
+      cursor: pointer;
+    }
+
+    html, body {
+      height: 100%; width: 100%;
+      overflow: hidden;
+    }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      background: var(--bg);
+      color: var(--t1);
+      height: 100vh; width: 100vw;
+      display: flex;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      position: fixed; /* prevents mobile browser bounce/scroll */
+      inset: 0;
+    }
+
+    /* ════ RESPONSIVE ════ */
+    @media (max-width: 900px) {
+      :root { --sw: 220px; }
+    }
+    @media (max-width: 680px) {
+      :root { --sw: 180px; }
+      .mat-sphere-area { height: 80px; }
+      .mat-sphere-area img { width: 66px; height: 66px; }
+      .prop-num { width: 38px; font-size: 10px; }
+      .sec-lbl  { font-size: 9px; }
+    }
+    @media (max-width: 520px) {
+      /* Stack: hide right panel, keep left + canvas */
+      #rp { display: none; }
+      :root { --sw: 160px; }
+    }
+
+    /* ════ SIDEBARS ════ */
+    .sidebar {
+      width: var(--sw);
+      background: var(--panel);
+      display: flex; flex-direction: column;
+      overflow: visible; flex-shrink: 0;
+    }
+    #lp { border-right: 1px solid var(--bd); }
+    #rp { border-left:  1px solid var(--bd); }
+
+    .sb-scroll { flex: 1; overflow-y: auto; overflow-x: visible; padding: 0 0 24px; }
+    .sb-scroll::-webkit-scrollbar { width: 0; }
+
+    /* ════ SECTIONS ════ */
+    .sec { padding: 0 16px 12px; }
+    .sec + .sec { border-top: 1px solid var(--bd); }
+    .sec-lbl {
+      font-size: 9.5px; font-weight: 600;
+      letter-spacing: .1em; text-transform: uppercase;
+      color: var(--t4); padding: 14px 0 10px;
+    }
+
+    /* ════ DROP ZONE ════ */
+    .dz {
+      border: 1px dashed rgba(255,255,255,.1);
+      border-radius: 10px;
+      padding: 20px 8px; text-align: center;
+      cursor: pointer; color: var(--t3);
+      font-size: 11px; line-height: 1.5;
+      transition: all .2s; margin-bottom: 2px;
+    }
+    .dz:hover, .dz.over {
+      border-color: rgba(124,92,252,.5);
+      background: rgba(124,92,252,.06);
+      color: var(--t2);
+    }
+    .dz-ico { margin: 0 auto 8px; opacity: .35; }
+
+    /* ════ LIBRARY ════ */
+    .lib-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .lib-item {
+      position: relative;
+      border-radius: 10px;
+      border: 1px solid var(--bd);
+      background: var(--card);
+      aspect-ratio: 1;
+      cursor: pointer;
+      overflow: hidden;
+      transition: all .15s;
+      display: flex; align-items: center; justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .lib-item:hover {
+      border-color: var(--bd2);
+      background: var(--card2);
+    }
+    .lib-item.active {
+      border-color: rgba(124,92,252,.7);
+      background: rgba(124,92,252,.1);
+      box-shadow: 0 0 0 1px rgba(124,92,252,.4);
+    }
+    .lib-thumb {
+      width: 68%; height: 68%;
+      object-fit: contain;
+      pointer-events: none;
+      filter: brightness(0) invert(1);
+      opacity: .75;
+      transition: opacity .15s;
+    }
+    .lib-item:hover .lib-thumb { opacity: 1; }
+    .lib-item.active .lib-thumb {
+      filter: brightness(0) saturate(100%) invert(55%) sepia(80%) saturate(500%) hue-rotate(220deg);
+      opacity: 1;
+    }
+    .lib-del {
+      position: absolute; top: 4px; right: 4px;
+      width: 18px; height: 18px; border-radius: 5px;
+      background: rgba(0,0,0,.55);
+      border: 1px solid rgba(255,255,255,.1);
+      color: rgba(255,255,255,.55);
+      font-size: 9px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      opacity: 0; transition: opacity .12s, background .12s;
+    }
+    .lib-item:hover .lib-del { opacity: 1; }
+    .lib-del:hover { background: rgba(220,50,50,.75); color: #fff; border-color: transparent; }
+    .lib-name {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      font-size: 8px; color: var(--t3);
+      text-align: center; padding: 3px 4px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      background: linear-gradient(transparent, rgba(0,0,0,.45));
+      cursor: pointer;
+      user-select: none;
+      pointer-events: none;
+    }
+    .lib-empty {
+      grid-column: 1/-1;
+      text-align: center; padding: 18px 0;
+      font-size: 11px; color: var(--t4); line-height: 1.6;
+    }
+
+    /* ════ MATERIAL CARDS ════ */
+    .mat-card {
+      border-radius: 10px;
+      border: 1px solid var(--bd);
+      overflow: hidden;
+      cursor: pointer;
+      margin-bottom: 6px;
+      transition: all .15s;
+      background: var(--card);
+    }
+    .mat-card:hover { border-color: var(--bd2); background: var(--card2); }
+    .mat-card.on    { border-color: rgba(255,255,255,.28); }
+
+    .mat-sphere-area {
+      width: 100%; height: 110px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .mat-sphere-area img {
+      width: 90px; height: 90px;
+      border-radius: 50%;
+      display: block;
+      object-fit: cover;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .mat-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 11px;
+      border-top: 1px solid var(--bd);
+    }
+    .mat-name { font-size: 12px; font-weight: 500; color: var(--t2); }
+    .mat-hex  { font-size: 10px; color: var(--t3); font-variant-numeric: tabular-nums; }
+
+    /* ════ PROPERTY ROWS ════ */
+    .prop-row {
+      display: flex; align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      width: 100%;
+    }
+    .prop-row:last-child { margin-bottom: 0; }
+    .prop-lbl {
+      font-size: 11px; color: var(--t2);
+      flex-shrink: 0; width: 48px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    /* Wrapper stops thumb clipping at edges */
+    .slider-wrap {
+      flex: 1;
+      padding: 0 14px;
+      overflow: visible;
+      display: flex; align-items: center;
+    }
+    .prop-num {
+      width: 52px; flex-shrink: 0;
+      height: 38px;                        /* exact same as slider track */
+      background: #1A1430;
+      border: 1.5px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 0 8px;
+      font: 500 12px 'Inter',sans-serif;
+      color: var(--t1); text-align: center;
+      outline: none; cursor: text;
+      font-variant-numeric: tabular-nums;
+      transition: border-color .15s;
+      -moz-appearance: textfield;
+      box-shadow: inset 0 1px 4px rgba(0,0,0,0.4);
+      display: flex; align-items: center;
+    }
+    .prop-num:focus { border-color: rgba(124,92,252,.6); }
+    .prop-num::-webkit-outer-spin-button,
+    .prop-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .prop-num:focus { border-color: var(--bd2); background: var(--card); }
+
+    /* ════ SLIDERS ════ */
+    input[type=range] {
+      width: 100%; -webkit-appearance: none; appearance: none;
+      height: 38px;
+      background: #1A1430;
+      border: 1.5px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      outline: none; cursor: pointer;
+      padding: 0;
+      box-shadow: inset 0 1px 4px rgba(0,0,0,0.5);
+      display: block;
+    }
+    /* WebKit thumb */
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 28px; height: 50px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #7B6EA8 0%, #4E4470 100%);
+      border: 1.5px solid rgba(255,255,255,0.25);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.2);
+      cursor: pointer;
+      transition: background .12s, transform .1s;
+    }
+    input[type=range]:hover::-webkit-slider-thumb {
+      background: linear-gradient(180deg, #9080C0 0%, #6050A0 100%);
+    }
+    input[type=range]:active::-webkit-slider-thumb {
+      background: linear-gradient(180deg, #9B7BFF 0%, #7C5CFC 100%);
+      transform: scaleY(0.95);
+    }
+    /* Firefox thumb */
+    input[type=range]::-moz-range-track {
+      height: 38px;
+      background: #1A1430;
+      border: 1.5px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+    }
+    input[type=range]::-moz-range-thumb {
+      width: 28px; height: 50px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #7B6EA8 0%, #4E4470 100%);
+      border: 1.5px solid rgba(255,255,255,0.25);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.6);
+      cursor: pointer;
+    }
+
+    /* ════ CANVAS ════ */
+    #cv-wrap {
+      flex: 1; position: relative;
+      overflow: hidden; background: #2A2038;
+    }
+    #three-canvas, #grid-canvas {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    }
+    #grid-canvas  { pointer-events: none; z-index: 1; }
+    #three-canvas { z-index: 2; }
+
+    /* ════ EMPTY STATE ════ */
+    #empty-state {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      text-align: center; z-index: 5;
+    }
+    #empty-state.hidden { display: none; }
+    .empty-wrap {
+      width: 52px; height: 52px; border-radius: 14px;
+      background: rgba(255,255,255,.06); border: 1px solid var(--bd2);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 14px;
+    }
+    #empty-state h2  { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+    #empty-state p   { font-size: 12px; color: var(--t3); line-height: 1.6; margin-bottom: 18px; }
+    .empty-btn {
+      padding: 8px 20px;
+      background: rgba(255,255,255,.07);
+      border: 1px solid var(--bd2); border-radius: 8px;
+      color: var(--t2); font: 500 12px 'Inter',sans-serif;
+      cursor: pointer; transition: all .15s;
+    }
+    .empty-btn:hover { background: rgba(255,255,255,.11); color: var(--t1); }
+
+    /* ════ RIGHT PANEL TOP BAR ════ */
+    .rp-bar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--bd);
+      flex-shrink: 0;
+    }
+    .avatar {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: linear-gradient(135deg,#6B4EF0,#9B72CF);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9px; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+    .zoom-pill {
+      padding: 3px 8px; border-radius: 5px;
+      background: var(--card); border: 1px solid var(--bd);
+      font-size: 11px; color: var(--t2); cursor: default;
+      display: flex; align-items: center; gap: 3px;
+    }
+    .zoom-caret { font-size: 8px; opacity: .5; }
+    .import-btn-rp {
+      margin-left: auto;
+      padding: 5px 12px; border-radius: 7px;
+      background: #fff; border: none;
+      color: #000; font: 600 11px 'Inter',sans-serif;
+      cursor: pointer; transition: opacity .15s;
+    }
+    .import-btn-rp:hover { opacity: .88; }
+
+    /* ════ GRID BUTTONS (2-col) ════ */
+    .grid-9 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .g9-btn {
+      padding: 14px 8px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--bd);
+      background: var(--card);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 7px;
+      cursor: pointer; transition: all .12s;
+    }
+    .g9-btn:hover { background: var(--card2); border-color: var(--bd2); }
+    .g9-btn.on    { background: rgba(124,92,252,.12); border-color: rgba(124,92,252,.5); }
+    .g9-ico { color: rgba(255,255,255,.35); transition: color .12s; }
+    .g9-btn svg { width: 24px; height: 24px; }
+    .g9-btn:hover .g9-ico { color: rgba(255,255,255,.7); }
+    .g9-btn.on    .g9-ico { color: var(--t1); }
+    .g9-lbl { font-size: 10px; font-weight: 500; color: var(--t3); text-align: center; }
+    .g9-btn.on .g9-lbl { color: var(--t2); }
+
+    /* ════ BACKGROUND CARDS ════ */
+    .bg-row { display: flex; gap: 7px; }
+    .bg-btn {
+      flex: 1;
+      position: relative;
+      height: 86px;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      overflow: hidden;
+      padding: 0;
+      transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+      font-family: 'Inter', sans-serif;
+    }
+    .bg-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 8px 20px rgba(0,0,0,.45);
+    }
+    .bg-btn.on {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(124,92,252,.35);
+      transform: scale(1.03);
+    }
+
+    /* Full-card color fill */
+    .bg-swatch {
+      display: block;
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+    }
+
+    /* Glassmorphism text overlay at bottom */
+    .bg-info {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 6px 8px 7px;
+      background: rgba(0,0,0,.28);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .bg-btn-name {
+      font-size: 11px; font-weight: 600;
+      display: block; line-height: 1.2;
+    }
+    .bg-btn-hex {
+      font-size: 8.5px; display: block;
+      font-variant-numeric: tabular-nums;
+      opacity: .65; margin-top: 1px;
+      letter-spacing: .02em;
+    }
+
+    /* ════ TOGGLE ════ */
+    .tog-row {
+      display: flex; align-items: center;
+      justify-content: space-between; height: 32px;
+    }
+    .tog-lbl { font-size: 11px; color: var(--t2); }
+    .tog-pill {
+      width: 30px; height: 17px;
+      background: rgba(255,255,255,.12);
+      border-radius: 9px; border: none; cursor: pointer;
+      position: relative; transition: background .2s; flex-shrink: 0;
+    }
+    .tog-pill.on { background: var(--accent); }
+    .tog-pill::after {
+      content: ''; position: absolute;
+      width: 11px; height: 11px; border-radius: 50%;
+      background: #fff; top: 3px; left: 3px;
+      transition: transform .18s cubic-bezier(.34,1.56,.64,1);
+      box-shadow: 0 1px 3px rgba(0,0,0,.4);
+    }
+    .tog-pill.on::after { transform: translateX(13px); }
+
+    /* ════ EXPORT BUTTON ════ */
+    .exp-btn-main {
+      width: 100%; padding: 10px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid var(--bd2); border-radius: 9px;
+      color: var(--t2); font: 500 12px 'Inter',sans-serif;
+      cursor: pointer; transition: all .15s;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+    }
+    .exp-btn-main:hover {
+      background: rgba(255,255,255,.1);
+      border-color: rgba(255,255,255,.22); color: var(--t1);
+    }
+
+    /* ════ EXPORT MODAL ════ */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.65);
+      backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 999;
+      opacity: 0; pointer-events: none;
+      transition: opacity .2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal-box {
+      background: #1C1530;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 20px;
+      padding: 28px 26px 22px;
+      width: 400px;
+      max-height: 90vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,.7);
+      transform: translateY(12px) scale(.97);
+      transition: transform .22s cubic-bezier(.34,1.56,.64,1);
+      scrollbar-width: none;
+    }
+    .modal-box::-webkit-scrollbar { display: none; }
+    .modal-overlay.open .modal-box {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-title {
+      font-size: 15px; font-weight: 600;
+      color: var(--t1); margin-bottom: 20px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-close {
+      width: 26px; height: 26px; border-radius: 7px;
+      background: rgba(255,255,255,.07);
+      border: 1px solid var(--bd); cursor: pointer;
+      color: var(--t3); font-size: 14px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .12s;
+    }
+    .modal-close:hover { background: rgba(255,255,255,.12); color: var(--t1); }
+
+    .modal-sec-lbl {
+      font-size: 10px; font-weight: 600; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--t4);
+      margin-bottom: 10px; margin-top: 18px;
+    }
+    .modal-sec-lbl:first-of-type { margin-top: 0; }
+
+    .fmt-row {
+      display: flex; gap: 7px;
+    }
+    .fmt-btn {
+      flex: 1; padding: 9px 6px;
+      background: var(--card); border: 1px solid var(--bd);
+      border-radius: 10px; color: var(--t2);
+      font: 500 12px 'Inter',sans-serif;
+      cursor: pointer; transition: all .12s; text-align: center;
+    }
+    .fmt-btn:hover { background: var(--card2); border-color: var(--bd2); color: var(--t1); }
+    .fmt-btn.on {
+      background: rgba(124,92,252,.18);
+      border-color: rgba(124,92,252,.55);
+      color: var(--t1);
+    }
+
+    .size-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px;
+    }
+    .size-btn {
+      padding: 10px 6px 9px;
+      background: var(--card); border: 1px solid var(--bd);
+      border-radius: 10px; color: var(--t2);
+      font-family: 'Inter',sans-serif;
+      cursor: pointer; transition: all .12s; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .size-btn:hover { background: var(--card2); border-color: var(--bd2); color: var(--t1); }
+    .size-btn.on {
+      background: rgba(124,92,252,.18);
+      border-color: rgba(124,92,252,.55);
+      color: var(--t1);
+    }
+    .size-px {
+      font-size: 13px; font-weight: 600; line-height: 1;
+      color: inherit;
+    }
+    .size-use {
+      font-size: 8.5px; font-weight: 400; line-height: 1;
+      color: var(--t3); letter-spacing: .01em;
+    }
+    .size-btn.on .size-use { color: rgba(255,255,255,.55); }
+
+    /* ════ GUIDANCE CARD ════ */
+    .guide-card {
+      margin-top: 16px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: 12px;
+      padding: 13px 14px;
+    }
+    .guide-title {
+      font-size: 9.5px; font-weight: 700;
+      letter-spacing: .09em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 9px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .guide-title::before {
+      content: '';
+      display: inline-block; width: 6px; height: 6px;
+      border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 7px rgba(124,92,252,.7);
+      flex-shrink: 0;
+    }
+    .guide-rows { display: flex; flex-direction: column; gap: 6px; }
+    .guide-row {
+      display: flex; align-items: flex-start; gap: 8px;
+    }
+    .guide-badge {
+      font-size: 9px; font-weight: 600;
+      background: rgba(124,92,252,.15);
+      border: 1px solid rgba(124,92,252,.25);
+      color: rgba(124,92,252,.9);
+      border-radius: 5px; padding: 2px 6px;
+      white-space: nowrap; flex-shrink: 0; line-height: 1.5;
+    }
+    .guide-txt {
+      font-size: 10.5px; color: var(--t3); line-height: 1.5;
+    }
+
+    .modal-footer {
+      display: flex; gap: 8px; margin-top: 22px;
+    }
+    .modal-cancel {
+      flex: 1; padding: 11px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid var(--bd); border-radius: 10px;
+      color: var(--t2); font: 500 13px 'Inter',sans-serif;
+      cursor: pointer; transition: all .12s;
+    }
+    .modal-cancel:hover { background: rgba(255,255,255,.09); color: var(--t1); }
+    .modal-confirm {
+      flex: 2; padding: 11px;
+      background: var(--accent);
+      border: none; border-radius: 10px;
+      color: #fff; font: 600 13px 'Inter',sans-serif;
+      cursor: pointer; transition: opacity .12s;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      position: relative; overflow: hidden;
+    }
+    .modal-confirm:hover:not(:disabled) { opacity: .88; }
+    .modal-confirm:disabled { cursor: not-allowed; opacity: .7; }
+
+    /* ════ PROGRESS BAR ════ */
+    .exp-progress {
+      margin-top: 16px;
+      display: none;
+    }
+    .exp-progress.visible { display: block; }
+
+    .exp-progress-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 7px;
+    }
+    .exp-progress-lbl {
+      font-size: 11px; color: var(--t2); font-weight: 500;
+    }
+    .exp-progress-pct {
+      font-size: 11px; color: var(--t3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .exp-bar-track {
+      width: 100%; height: 6px;
+      background: rgba(255,255,255,.08);
+      border-radius: 99px; overflow: hidden;
+    }
+    .exp-bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #7C5CFC, #A78BFF);
+      border-radius: 99px;
+      transition: width .12s linear;
+    }
+
+    /* Complete state */
+    .exp-complete {
+      display: none; margin-top: 14px;
+      align-items: center; gap: 8px;
+      padding: 9px 12px;
+      background: rgba(74,222,128,.1);
+      border: 1px solid rgba(74,222,128,.25);
+      border-radius: 9px;
+    }
+    .exp-complete.visible { display: flex; }
+    .exp-complete-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #4ADE80; flex-shrink: 0;
+      box-shadow: 0 0 8px rgba(74,222,128,.6);
+      animation: pulse-dot 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%,100% { box-shadow: 0 0 8px rgba(74,222,128,.6); }
+      50%      { box-shadow: 0 0 16px rgba(74,222,128,.9); }
+    }
+    .exp-complete-txt {
+      font-size: 12px; font-weight: 500; color: #4ADE80;
+    }
+  </style>
+</head>
+<body>
+
+<!-- LEFT PANEL -->
+<aside class="sidebar" id="lp">
+  <div class="sb-scroll">
+
+    <div class="sec">
+      <div class="sec-lbl">File</div>
+      <div class="dz" id="drop-zone">
+        <div class="dz-ico">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        Drop SVG or click to import
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="mat-card on" data-mat="mist">
+        <div class="mat-sphere-area"><img src="sphere-mist.png" alt="Mist"></div>
+        <div class="mat-footer">
+          <span class="mat-name">Mist</span>
+          <span class="mat-hex">#EDEBFD</span>
+        </div>
+      </div>
+      <div class="mat-card" data-mat="grey">
+        <div class="mat-sphere-area"><img src="sphere-grey.png" alt="Grey"></div>
+        <div class="mat-footer">
+          <span class="mat-name">Grey</span>
+          <span class="mat-hex">#6A6371</span>
+        </div>
+      </div>
+      <div class="mat-card" data-mat="dark">
+        <div class="mat-sphere-area"><img src="sphere-dark.png" alt="Dark"></div>
+        <div class="mat-footer">
+          <span class="mat-name">Dark</span>
+          <span class="mat-hex">#685E73</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-lbl">Geometry</div>
+      <div class="prop-row">
+        <span class="prop-lbl">Scale</span>
+        <input class="prop-num" type="number" id="v-scale" min="0.2" max="3.0" step="0.01" value="1.2">
+        <div class="slider-wrap"><input type="range" id="s-scale" min="0.2" max="3.0" value="1.2" step="0.01"></div>
+      </div>
+      <div class="prop-row">
+        <span class="prop-lbl">Bevel</span>
+        <input class="prop-num" type="number" id="v-bevel" min="0" max="80" step="0.5" value="8.0">
+        <div class="slider-wrap"><input type="range" id="s-bevel" min="0" max="80" value="8" step="0.5"></div>
+      </div>
+      <div class="prop-row">
+        <span class="prop-lbl">Smooth</span>
+        <input class="prop-num" type="number" id="v-smooth" min="1" max="64" step="1" value="4">
+        <div class="slider-wrap"><input type="range" id="s-smooth" min="1" max="64" value="4"></div>
+      </div>
+    </div>
+
+    <!-- LIBRARY -->
+    <div class="sec">
+      <div class="sec-lbl">Library</div>
+      <div class="lib-grid" id="lib-grid">
+        <div class="lib-empty">No icons saved yet.<br>Import an SVG to start.</div>
+      </div>
+    </div>
+
+  </div>
+</aside>
+
+<!-- CANVAS -->
+<div id="cv-wrap">
+  <canvas id="three-canvas"></canvas>
+  <canvas id="grid-canvas"></canvas>
+  <div id="empty-state">
+    <div class="empty-wrap">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+           stroke="rgba(255,255,255,.35)" stroke-width="1.4" stroke-linecap="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/>
+      </svg>
+    </div>
+    <h2>No icon imported</h2>
+    <p>Upload an SVG to preview<br>your 3D icon.</p>
+    <button class="empty-btn" id="choose-btn">Choose SVG File</button>
+  </div>
+</div>
+
+<!-- RIGHT PANEL -->
+<aside class="sidebar" id="rp">
+
+  <!-- Top toolbar -->
+  <div class="rp-bar">
+    <div class="avatar">HH</div>
+    <button class="import-btn-rp" id="import-btn">Import SVG</button>
+  </div>
+
+  <div class="sb-scroll">
+
+    <div class="sec">
+      <div class="sec-lbl">Scene</div>
+      <div class="prop-row">
+        <span class="prop-lbl">Intensity</span>
+        <input class="prop-num" type="number" id="v-hdri-i" min="0" max="10" step="0.1" value="1.5">
+        <div class="slider-wrap"><input type="range" id="s-hdri-i" min="0" max="10" value="1.5" step="0.1"></div>
+      </div>
+      <div class="prop-row">
+        <span class="prop-lbl">HDRI Rot.</span>
+        <input class="prop-num" type="number" id="v-hdri-r" min="0" max="360" step="1" value="0">
+        <div class="slider-wrap"><input type="range" id="s-hdri-r" min="0" max="360" value="0"></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-lbl">Grid</div>
+
+      <!-- Grid master toggle -->
+      <div class="tog-row" style="margin-bottom:10px;">
+        <span class="tog-lbl">Show Grid</span>
+        <button class="tog-pill" id="grid-toggle-pill"></button>
+      </div>
+
+      <!-- Grid type picker (hidden when grid is off) -->
+      <div class="grid-9" id="grid-type-picker" style="opacity:.35;pointer-events:none;">
+
+        <button class="g9-btn" data-grid="dots">
+          <svg class="g9-ico" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <circle cx="5"  cy="5"  r="1.6" fill="currentColor"/>
+            <circle cx="12" cy="5"  r="1.6" fill="currentColor"/>
+            <circle cx="19" cy="5"  r="1.6" fill="currentColor"/>
+            <circle cx="5"  cy="12" r="1.6" fill="currentColor"/>
+            <circle cx="12" cy="12" r="1.6" fill="currentColor"/>
+            <circle cx="19" cy="12" r="1.6" fill="currentColor"/>
+            <circle cx="5"  cy="19" r="1.6" fill="currentColor"/>
+            <circle cx="12" cy="19" r="1.6" fill="currentColor"/>
+            <circle cx="19" cy="19" r="1.6" fill="currentColor"/>
+          </svg>
+          <span class="g9-lbl">Dots</span>
+        </button>
+
+        <button class="g9-btn" data-grid="lines">
+          <svg class="g9-ico" width="24" height="24" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
+            <line x1="1" y1="6"  x2="23" y2="6"/>
+            <line x1="1" y1="12" x2="23" y2="12"/>
+            <line x1="1" y1="18" x2="23" y2="18"/>
+            <line x1="6"  y1="1" x2="6"  y2="23"/>
+            <line x1="12" y1="1" x2="12" y2="23"/>
+            <line x1="18" y1="1" x2="18" y2="23"/>
+          </svg>
+          <span class="g9-lbl">Lines</span>
+        </button>
+
+        <button class="g9-btn" data-grid="circle">
+          <svg class="g9-ico" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+          <span class="g9-lbl">Circle</span>
+        </button>
+
+        <button class="g9-btn" data-grid="vrect">
+          <svg class="g9-ico" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="6" y="2" width="12" height="20" rx="3.5" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+          <span class="g9-lbl">V-Rect</span>
+        </button>
+
+        <button class="g9-btn" data-grid="hrect">
+          <svg class="g9-ico" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="6" width="20" height="12" rx="3.5" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+          <span class="g9-lbl">H-Rect</span>
+        </button>
+
+        <button class="g9-btn" data-grid="square">
+          <svg class="g9-ico" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+          <span class="g9-lbl">Square</span>
+        </button>
+
+        <button class="g9-btn" data-grid="icongrid">
+          <svg class="g9-ico" width="24" height="24" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="1.3">
+            <rect x="2" y="2" width="20" height="20" rx="4"/>
+            <circle cx="12" cy="12" r="7"/>
+            <rect x="5" y="5" width="14" height="14" rx="2.5" stroke-dasharray="2.5 2"/>
+          </svg>
+          <span class="g9-lbl">Icon Grid</span>
+        </button>
+
+        <button class="g9-btn" data-grid="both">
+          <svg class="g9-ico" width="24" height="24" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="1.3">
+            <line x1="1" y1="8"  x2="23" y2="8"  stroke-linecap="round"/>
+            <line x1="1" y1="16" x2="23" y2="16" stroke-linecap="round"/>
+            <line x1="8"  y1="1" x2="8"  y2="23" stroke-linecap="round"/>
+            <line x1="16" y1="1" x2="16" y2="23" stroke-linecap="round"/>
+            <rect x="3" y="3" width="18" height="18" rx="3.5"/>
+            <circle cx="12" cy="12" r="6"/>
+          </svg>
+          <span class="g9-lbl">Both</span>
+        </button>
+
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-lbl">Background</div>
+      <div class="bg-row">
+        <!-- Dark -->
+        <button class="bg-btn on" data-bg="dark">
+          <span class="bg-swatch" style="background:#3C3647;"></span>
+          <span class="bg-info" style="color:#fff;">
+            <span class="bg-btn-name">Dark</span>
+            <span class="bg-btn-hex">#3C3647</span>
+          </span>
+        </button>
+        <!-- Grey -->
+        <button class="bg-btn" data-bg="grey">
+          <span class="bg-swatch" style="background:#6A6371;"></span>
+          <span class="bg-info" style="color:#fff;">
+            <span class="bg-btn-name">Grey</span>
+            <span class="bg-btn-hex">#6A6371</span>
+          </span>
+        </button>
+        <!-- Mist: dark text for contrast -->
+        <button class="bg-btn" data-bg="mist">
+          <span class="bg-swatch" style="background:#EDEBFD;"></span>
+          <span class="bg-info" style="color:#1A0A30; background:rgba(237,235,253,.45);">
+            <span class="bg-btn-name">Mist</span>
+            <span class="bg-btn-hex">#EDEBFD</span>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="tog-row">
+        <span class="tog-lbl">Transparent</span>
+        <button class="tog-pill" id="transparent-pill"></button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <button class="exp-btn-main" id="export-btn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M12 3v13M7 11l5 5 5-5"/><path d="M3 19h18"/>
+        </svg>
+        Export Icon
+      </button>
+    </div>
+
+  </div>
+</aside>
+
+<!-- EXPORT MODAL -->
+<div class="modal-overlay" id="export-modal">
+  <div class="modal-box">
+    <div class="modal-title">
+      Export Icon
+      <button class="modal-close" id="modal-close">✕</button>
+    </div>
+
+    <div class="modal-sec-lbl">Format</div>
+    <div class="fmt-row">
+      <button class="fmt-btn" data-fmt="png">PNG</button>
+      <button class="fmt-btn" data-fmt="jpeg">JPEG</button>
+      <button class="fmt-btn" data-fmt="webp">WebP</button>
+    </div>
+
+    <div class="modal-sec-lbl">Size</div>
+    <div class="size-grid">
+      <button class="size-btn" data-sz="16">
+        <span class="size-px">16 px</span>
+        <span class="size-use">Favicon</span>
+      </button>
+      <button class="size-btn" data-sz="32">
+        <span class="size-px">32 px</span>
+        <span class="size-use">Small UI</span>
+      </button>
+      <button class="size-btn" data-sz="48">
+        <span class="size-px">48 px</span>
+        <span class="size-use">Android mdpi</span>
+      </button>
+      <button class="size-btn" data-sz="192">
+        <span class="size-px">192 px</span>
+        <span class="size-use">Android xxxhdpi</span>
+      </button>
+      <button class="size-btn" data-sz="512">
+        <span class="size-px">512 px</span>
+        <span class="size-use">iOS App Store</span>
+      </button>
+      <button class="size-btn" data-sz="1024">
+        <span class="size-px">1024 px</span>
+        <span class="size-use">macOS / hi-res</span>
+      </button>
+    </div>
+
+    <!-- Guidance Card -->
+    <div class="guide-card">
+      <div class="guide-title">Platform Guide</div>
+      <div class="guide-rows">
+        <div class="guide-row">
+          <span class="guide-badge">16–48 px</span>
+          <span class="guide-txt">Favicons &amp; small UI icons</span>
+        </div>
+        <div class="guide-row">
+          <span class="guide-badge">24–48 px</span>
+          <span class="guide-txt">Digital UI icons (standard)</span>
+        </div>
+        <div class="guide-row">
+          <span class="guide-badge">48–192 px</span>
+          <span class="guide-txt">Android adaptive icons (mdpi → xxxhdpi)</span>
+        </div>
+        <div class="guide-row">
+          <span class="guide-badge">512–1024 px</span>
+          <span class="guide-txt">iOS App Store &amp; macOS hi-res</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="modal-cancel" id="modal-cancel">Cancel</button>
+      <button class="modal-confirm" id="modal-confirm">
+        <svg id="exp-icon" width="13" height="13" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M12 3v13M7 11l5 5 5-5"/><path d="M3 19h18"/>
+        </svg>
+        <span id="exp-btn-lbl">Export Now</span>
+      </button>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="exp-progress" id="exp-progress">
+      <div class="exp-progress-header">
+        <span class="exp-progress-lbl" id="exp-progress-lbl">Preparing…</span>
+        <span class="exp-progress-pct" id="exp-progress-pct">0%</span>
+      </div>
+      <div class="exp-bar-track">
+        <div class="exp-bar-fill" id="exp-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- Complete indicator -->
+    <div class="exp-complete" id="exp-complete">
+      <div class="exp-complete-dot"></div>
+      <span class="exp-complete-txt">Download Complete!</span>
+    </div>
+
+  </div>
+</div>
+
+<input type="file" id="file-input" accept=".svg" style="display:none">
+
+<script type="importmap">
+{ "imports": {
+  "three":        "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { SVGLoader }       from 'three/addons/loaders/SVGLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ══════ STATE ══════ */
+const S = {
+  svgText: null,
+  mat:    'mist',
+  bevel:   8.0,
+  smooth:  4,
+  scale:   1.2,
+  hdriI:   1.5,
+  hdriR:   0,
+  bg:     'dark',
+  grid:       'off',
+  gridActive: false,
+  gridType:   'lines', // last selected type
+  transparent: false,
+};
+
+const BG_COLORS = {
+  dark: '#3C3647',
+  grey: '#6A6371',
+  mist: '#EDEBFD',
+};
+
+const MAT = {
+  mist: { color: 0xDDDBF0, rough: 0.08, metal: 1.0 },
+  grey: { color: 0x6A6371, rough: 0.18, metal: 0.95 },
+  dark: { color: 0x685E73, rough: 0.12, metal: 1.0 },
+};
+
+/* ══════ THREE.JS ══════ */
+const cont   = document.getElementById('cv-wrap');
+const canvas = document.getElementById('three-canvas');
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping         = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace    = THREE.SRGBColorSpace;
+renderer.setClearColor(0x000000, 0);
+
+const scene  = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 500);
+camera.position.set(0, 0, 14);
+camera.lookAt(0, 0, 0);
+camera.rotation.set(0, 0, 0);
+
+/* ══════ SNAP CONSTANTS ══════
+   Grid draws at s = min(w,h) * 0.72.
+   In world space: gridWorld = 0.72 * screenH  (independent of aspect).
+   Icon world size at scale=1: 4 units.
+   → snap scale = fraction * screenH / 4
+*/
+const _fovR   = camera.fov * Math.PI / 180;
+const _screenH = 2 * camera.position.z * Math.tan(_fovR / 2); // ≈ 10.75
+const SNAP_PTS = [
+  { key:'shape', val: 0.72 * 0.857 * _screenH / 4, label:'◎ Icon Shape' },
+  { key:'safe',  val: 0.72 * 0.910 * _screenH / 4, label:'⊙ Safe Zone'  },
+  { key:'outer', val: 0.72         * _screenH / 4, label:'⊡ Max Bound'  },
+];
+const SNAP_THR = 0.06; // how close before snapping (in scale units)
+let activeSnap   = null;
+let snapFadeTimer = null;
+
+/* PMREM environment */
+const pmrem  = new THREE.PMREMGenerator(renderer);
+const rEnv   = new RoomEnvironment(renderer);
+const envTex = pmrem.fromScene(rEnv, 0.04).texture;
+scene.environment = envTex;
+rEnv.dispose(); pmrem.dispose();
+
+const iconGroup = new THREE.Group();
+scene.add(iconGroup);
+let iconMesh = null, iconMat = null, baseNorm = 1;
+
+
+/* ══════ BUILD ICON ══════ */
+function buildIcon() {
+  if (!S.svgText) return;
+  if (iconMesh) { iconMesh.geometry.dispose(); iconGroup.remove(iconMesh); iconMesh = null; }
+
+  const svgData   = new SVGLoader().parse(S.svgText);
+  const allShapes = [];
+  for (const p of svgData.paths) allShapes.push(...SVGLoader.createShapes(p));
+  if (!allShapes.length) return;
+
+  /* Measure SVG space for normalised bevel */
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for (const sh of allShapes)
+    for (const pt of sh.getPoints(8)) {
+      x0=Math.min(x0,pt.x); x1=Math.max(x1,pt.x);
+      y0=Math.min(y0,pt.y); y1=Math.max(y1,pt.y);
+    }
+  const svgSize = Math.max(x1-x0, y1-y0) || 100;
+  const bevelPx = (S.bevel/20) * svgSize * 0.05;
+  const depthPx = 0;
+
+  const geo = new THREE.ExtrudeGeometry(allShapes, {
+    depth: depthPx,
+    bevelEnabled:   bevelPx > 0,
+    bevelThickness: bevelPx,
+    bevelSize:      bevelPx * 0.5,
+    bevelOffset:    0,
+    bevelSegments:  Math.max(1, S.smooth),
+    curveSegments:  Math.max(4, S.smooth * 4),
+  });
+  geo.center(); geo.rotateX(Math.PI);
+
+  iconMat  = new THREE.MeshStandardMaterial({
+    color:           MAT[S.mat].color,
+    roughness:       MAT[S.mat].rough,
+    metalness:       MAT[S.mat].metal,
+    envMapIntensity: S.hdriI,
+  });
+  iconMesh = new THREE.Mesh(geo, iconMat);
+  iconGroup.add(iconMesh);
+
+  iconGroup.scale.setScalar(1);
+  const bb   = new THREE.Box3().setFromObject(iconGroup);
+  const maxD = Math.max(bb.max.x-bb.min.x, bb.max.y-bb.min.y, bb.max.z-bb.min.z);
+  baseNorm   = 4 / maxD;
+
+  applyScale();
+}
+
+function applyScale() {
+  if (!iconMesh) return;
+  iconGroup.scale.setScalar(baseNorm * S.scale);
+  iconGroup.position.y = baseNorm * S.scale * 0.18;
+  S.iconWorldY = iconGroup.position.y;
+  drawGrid();
+}
+
+function applyMat() {
+  // Global env intensity — works with or without an icon loaded
+  scene.environmentIntensity = S.hdriI;
+  if (!iconMat) return;
+  iconMat.color.setHex(MAT[S.mat].color);
+  iconMat.roughness    = MAT[S.mat].rough;
+  iconMat.metalness    = MAT[S.mat].metal;
+  iconMat.needsUpdate  = true;
+}
+
+function applyBg() {
+  if (S.transparent) {
+    cont.style.background = 'transparent';
+  } else {
+    cont.style.background = BG_COLORS[S.bg];
+  }
+  drawGrid();
+}
+
+/* ══════ RESIZE ══════ */
+function onResize() {
+  const w = cont.clientWidth, h = cont.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  drawGrid();
+}
+
+/* ══════ RENDER LOOP ══════ */
+(function loop() { requestAnimationFrame(loop); renderer.render(scene, camera); })();
+
+/* ══════ GRID ══════ */
+const gc  = document.getElementById('grid-canvas');
+const gx  = gc.getContext('2d');
+
+S.iconWorldY = 0;
+
+function col(da, la) {
+  return S.bg === 'mist' ? `rgba(0,0,0,${la})` : `rgba(255,255,255,${da})`;
+}
+
+function projCy(h) {
+  if (!S.iconWorldY) return h / 2;
+  const t = camera.fov * Math.PI / 180;
+  return h/2 - (S.iconWorldY / (camera.position.z * Math.tan(t/2))) * (h/2);
+}
+
+function drawGrid() {
+  const w = cont.clientWidth, h = cont.clientHeight;
+  gc.width = w; gc.height = h;
+  gx.clearRect(0, 0, w, h);
+
+  const cx  = w/2, cy = h/2, min = Math.min(w,h);
+  const icy = projCy(h);
+  const s   = min * 0.72;
+
+  if (S.grid !== 'off') {
+    if (S.grid === 'lines' || S.grid === 'both') drawLines(w, h, cx, cy, min);
+    if (S.grid === 'dots')                        drawDots (w, h, cx, cy, min);
+    if (['icongrid','both','circle','vrect','hrect','square'].includes(S.grid))
+      drawIconGrid(cx, icy, s, S.grid);
+  }
+
+  // Snap guides — drawn always, on top, independent of grid mode
+  if (activeSnap) drawSnapGuides(cx, icy, s);
+}
+
+function drawSnapGuides(cx, cy, s) {
+  const half = s / 2, outerR = s * 0.175;
+
+  gx.save();
+  gx.strokeStyle  = 'rgba(124,92,252,0.95)';
+  gx.shadowColor  = 'rgba(124,92,252,0.55)';
+  gx.shadowBlur   = 12;
+  gx.lineWidth    = 1.6;
+  gx.setLineDash([]);
+
+  if (activeSnap.key === 'outer') {
+    rrect(cx - half, cy - half, s, s, outerR); gx.stroke();
+  } else if (activeSnap.key === 'safe') {
+    const sz = s * .91; rrect(cx - sz/2, cy - sz/2, sz, sz, outerR * .91); gx.stroke();
+  } else if (activeSnap.key === 'shape') {
+    const r = half * .857;
+    gx.beginPath(); gx.arc(cx, cy, r, 0, Math.PI * 2); gx.stroke();
+  }
+
+  // Center crosshairs
+  gx.lineWidth   = 0.8;
+  gx.strokeStyle = 'rgba(124,92,252,0.4)';
+  gx.shadowBlur  = 4;
+  gx.setLineDash([4, 5]);
+  gx.beginPath(); gx.moveTo(cx, cy - half * 1.15); gx.lineTo(cx, cy + half * 1.15); gx.stroke();
+  gx.beginPath(); gx.moveTo(cx - half * 1.15, cy); gx.lineTo(cx + half * 1.15, cy); gx.stroke();
+
+  // Label above guide
+  gx.shadowBlur  = 6;
+  gx.setLineDash([]);
+  gx.font        = '600 10px Inter, system-ui';
+  gx.fillStyle   = 'rgba(124,92,252,0.95)';
+  gx.textAlign   = 'center';
+  gx.textBaseline = 'bottom';
+  gx.fillText(activeSnap.label, cx, cy - half - 8);
+
+  gx.restore();
+}
+
+function drawLines(w, h, cx, cy, min) {
+  const step = min / 14;
+  gx.strokeStyle = col(.06,.08); gx.lineWidth = .75;
+  for (let x=((cx%step)+step)%step; x<=w; x+=step) { gx.beginPath(); gx.moveTo(x,0); gx.lineTo(x,h); gx.stroke(); }
+  for (let y=((cy%step)+step)%step; y<=h; y+=step) { gx.beginPath(); gx.moveTo(0,y); gx.lineTo(w,y); gx.stroke(); }
+}
+
+function drawDots(w, h, cx, cy, min) {
+  const step = min / 14;
+  gx.fillStyle = col(.2,.25);
+  for (let x=((cx%step)+step)%step; x<=w; x+=step)
+    for (let y=((cy%step)+step)%step; y<=h; y+=step) {
+      gx.beginPath(); gx.arc(x,y,1,0,Math.PI*2); gx.fill();
+    }
+}
+
+function rrect(x, y, w, h, r) {
+  gx.beginPath();
+  gx.moveTo(x+r,y); gx.lineTo(x+w-r,y);
+  gx.arcTo(x+w,y,   x+w,y+r,  r); gx.lineTo(x+w,y+h-r);
+  gx.arcTo(x+w,y+h, x+w-r,y+h,r); gx.lineTo(x+r,y+h);
+  gx.arcTo(x,y+h,   x,y+h-r,  r); gx.lineTo(x,y+r);
+  gx.arcTo(x,y,     x+r,y,    r); gx.closePath();
+}
+
+function superell(cx, cy, r, n, steps=96) {
+  gx.beginPath();
+  for (let i=0; i<=steps; i++) {
+    const t=2*Math.PI*i/steps, c=Math.cos(t), s=Math.sin(t);
+    const x=cx+Math.sign(c)*Math.pow(Math.abs(c),2/n)*r;
+    const y=cy+Math.sign(s)*Math.pow(Math.abs(s),2/n)*r;
+    i===0 ? gx.moveTo(x,y) : gx.lineTo(x,y);
+  }
+  gx.closePath();
+}
+
+function drawIconGrid(cx, cy, s, mode) {
+  const half = s/2, outerR = s*0.175;
+
+  /* graph paper (clipped) */
+  gx.save();
+  rrect(cx-half, cy-half, s, s, outerR); gx.clip();
+  gx.strokeStyle = col(.04,.05); gx.lineWidth = .5;
+  const step = s/22;
+  for (let i=0; i<=22; i++) {
+    const x=cx-half+i*step; gx.beginPath(); gx.moveTo(x,cy-half); gx.lineTo(x,cy+half); gx.stroke();
+    const y=cy-half+i*step; gx.beginPath(); gx.moveTo(cx-half,y); gx.lineTo(cx+half,y); gx.stroke();
+  }
+  gx.restore();
+
+  /* outer boundary */
+  gx.strokeStyle = col(.14,.17); gx.lineWidth = 1.2;
+  rrect(cx-half, cy-half, s, s, outerR); gx.stroke();
+
+  /* dashed safe-zone */
+  gx.save(); gx.setLineDash([4,3]);
+  gx.strokeStyle = col(.17,.20); gx.lineWidth = .85;
+  const sz = s*.91; rrect(cx-sz/2, cy-sz/2, sz, sz, outerR*.91); gx.stroke();
+  gx.restore();
+
+  /* key shapes */
+  const r = half * .857;
+  gx.strokeStyle = col(.42,.50); gx.lineWidth = 1.8;
+
+  switch(mode) {
+    case 'circle':
+      gx.beginPath(); gx.arc(cx, cy, r, 0, Math.PI*2); gx.stroke(); break;
+
+    case 'vrect':
+      rrect(cx - r*0.75, cy - r, r*1.5, r*2, r*0.18); gx.stroke(); break;
+
+    case 'hrect':
+      rrect(cx - r, cy - r*0.75, r*2, r*1.5, r*0.18); gx.stroke(); break;
+
+    case 'square':
+      rrect(cx-r, cy-r, r*2, r*2, r*0.18); gx.stroke(); break;
+
+    case 'icongrid':
+    case 'both':
+    default:
+      /* all 4 key shapes */
+      rrect(cx-r, cy-r, r*2, r*2, r*0.2232); gx.stroke();   /* rounded sq */
+      gx.beginPath(); gx.arc(cx,cy,r,0,Math.PI*2); gx.stroke(); /* circle */
+      gx.lineWidth = 1.4;
+      rrect(cx-r*0.75, cy-r, r*1.5, r*2, r*0.15); gx.stroke();  /* portrait */
+      rrect(cx-r, cy-r*0.75, r*2, r*1.5, r*0.15); gx.stroke();  /* landscape */
+  }
+}
+
+/* ══════ INIT ══════ */
+applyBg(); applyMat(); onResize();
+window.addEventListener('resize', onResize);
+
+/* ══════ LIBRARY ══════ */
+const LIB_KEY  = 'iconcomposer_library';
+const libGrid  = document.getElementById('lib-grid');
+let   activeLibId = null;
+
+function libLoad() {
+  try { return JSON.parse(localStorage.getItem(LIB_KEY) || '[]'); }
+  catch(_) { return []; }
+}
+function libSave(items) { localStorage.setItem(LIB_KEY, JSON.stringify(items)); }
+
+function libMakeThumb(svgText) {
+  const blob = new Blob([svgText], { type: 'image/svg+xml' });
+  return URL.createObjectURL(blob);
+}
+
+function libAdd(name, svgText) {
+  const items = libLoad();
+  // avoid duplicates by name
+  if (items.find(x => x.name === name)) {
+    // update existing
+    const idx = items.findIndex(x => x.name === name);
+    items[idx].svg = svgText;
+    libSave(items);
+    activeLibId = items[idx].id;
+    libRender();
+    return;
+  }
+  const id = Date.now() + Math.random().toString(36).slice(2);
+  items.unshift({ id, name, svg: svgText });
+  libSave(items);
+  activeLibId = id;
+  libRender();
+}
+
+function libDelete(id) {
+  let items = libLoad().filter(x => x.id !== id);
+  libSave(items);
+  if (activeLibId === id) activeLibId = null;
+  libRender();
+}
+
+function libLoadIcon(item) {
+  activeLibId = item.id;
+  S.svgText   = item.svg;
+  document.getElementById('empty-state').classList.add('hidden');
+  buildIcon();
+  libRender(); // refresh active highlight
+}
+
+function libRender() {
+  const items = libLoad();
+  libGrid.innerHTML = '';
+
+  if (!items.length) {
+    libGrid.innerHTML = '<div class="lib-empty">No icons saved yet.<br>Import an SVG to start.</div>';
+    return;
+  }
+
+  items.forEach(item => {
+    const div   = document.createElement('div');
+    div.className = 'lib-item' + (item.id === activeLibId ? ' active' : '');
+    div.title = item.name;
+
+    const thumb = document.createElement('img');
+    thumb.className = 'lib-thumb';
+    thumb.src = libMakeThumb(item.svg);
+    thumb.alt = item.name;
+
+    const name = document.createElement('div');
+    name.className = 'lib-name';
+    name.textContent = item.name.replace(/\.svg$/i, '');
+
+    const del = document.createElement('button');
+    del.className = 'lib-del';
+    del.innerHTML = '✕';
+    del.title = 'Remove from library';
+    del.addEventListener('click', e => { e.stopPropagation(); libDelete(item.id); });
+
+    div.appendChild(thumb);
+    div.appendChild(name);
+    div.appendChild(del);
+    div.addEventListener('click', () => libLoadIcon(item));
+    libGrid.appendChild(div);
+  });
+}
+
+// Init library on load
+libRender();
+
+/* ══════ FILE ══════ */
+function loadSVG(file) {
+  if (!file?.name?.toLowerCase().endsWith('.svg')) return;
+  const r = new FileReader();
+  r.onload = e => {
+    S.svgText = e.target.result;
+    document.getElementById('empty-state').classList.add('hidden');
+    libAdd(file.name, e.target.result); // auto-save to library
+    buildIcon();
+  };
+  r.readAsText(file);
+}
+
+const fi = document.getElementById('file-input');
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('click',     () => fi.click());
+dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); loadSVG(e.dataTransfer.files[0]); });
+fi.addEventListener('change', e => loadSVG(e.target.files[0]));
+document.getElementById('import-btn').addEventListener('click', () => fi.click());
+document.getElementById('choose-btn').addEventListener('click', () => fi.click());
+
+/* ══════ MATERIALS ══════ */
+document.querySelectorAll('.mat-card').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('.mat-card').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    S.mat = c.dataset.mat;
+    if (S.svgText) buildIcon(); else applyMat();
+  });
+});
+
+/* ══════ SLIDERS ══════ */
+function sl(sid, nid, parse, apply, fmt) {
+  const slider = document.getElementById(sid);
+  const numBox = document.getElementById(nid);
+
+  // Range → number box
+  slider.addEventListener('input', () => {
+    const v = parse(slider.value);
+    numBox.value = fmt ? fmt(v) : v;
+    apply(v);
+  });
+
+  // Number box → range
+  numBox.addEventListener('input', () => {
+    let v = parse(numBox.value);
+    const mn = parseFloat(slider.min), mx = parseFloat(slider.max);
+    if (isNaN(v)) return;
+    v = Math.min(mx, Math.max(mn, v));
+    slider.value = v;
+    numBox.value = fmt ? fmt(v) : v;
+    apply(v);
+  });
+
+  // Clamp on blur
+  numBox.addEventListener('blur', () => {
+    let v = parse(numBox.value);
+    const mn = parseFloat(slider.min), mx = parseFloat(slider.max);
+    if (isNaN(v)) v = parse(slider.value);
+    v = Math.min(mx, Math.max(mn, v));
+    slider.value = v;
+    numBox.value = fmt ? fmt(v) : v;
+    apply(v);
+  });
+}
+
+/* ══════ SCALE SLIDER WITH SNAP ══════ */
+(function () {
+  const slider = document.getElementById('s-scale');
+  const numBox = document.getElementById('v-scale');
+
+  /* Find closest snap point within threshold; returns snap obj or null */
+  function checkSnap(raw) {
+    let best = null, bestDist = Infinity;
+    for (const pt of SNAP_PTS) {
+      const d = Math.abs(raw - pt.val);
+      if (d < SNAP_THR && d < bestDist) { bestDist = d; best = pt; }
+    }
+    return best;
+  }
+
+  /* Highlight the numbox to indicate snapping */
+  function applySnapHighlight(on) {
+    numBox.style.borderColor = on ? 'rgba(124,92,252,0.85)' : '';
+    numBox.style.color       = on ? 'var(--accent)'         : '';
+  }
+
+  /* Start 600ms fade-out timer; clears snap state after */
+  function startSnapFade() {
+    clearTimeout(snapFadeTimer);
+    snapFadeTimer = setTimeout(() => {
+      activeSnap = null;
+      applySnapHighlight(false);
+      drawGrid();
+    }, 600);
+  }
+
+  /* Core handler used by both range and numbox */
+  function handleScaleInput(raw) {
+    const snap = checkSnap(raw);
+    if (snap) {
+      /* Lock to exact snap value */
+      S.scale = snap.val;
+      slider.value  = snap.val;
+      numBox.value  = snap.val.toFixed(2);
+      activeSnap    = snap;
+      applySnapHighlight(true);
+    } else {
+      S.scale = raw;
+      numBox.value = raw.toFixed(2);
+      /* Clear snap state immediately when no longer near a guide */
+      if (activeSnap) {
+        clearTimeout(snapFadeTimer);
+        activeSnap = null;
+        applySnapHighlight(false);
+      }
+    }
+    applyScale();
+    drawGrid();
+  }
+
+  /* Range slider → apply snap */
+  slider.addEventListener('input', () => {
+    handleScaleInput(parseFloat(slider.value));
+  });
+
+  /* Slider released → start fade timer if snapped */
+  slider.addEventListener('pointerup', () => {
+    if (activeSnap) startSnapFade();
+  });
+
+  /* Numbox typed input */
+  numBox.addEventListener('input', () => {
+    const raw = parseFloat(numBox.value);
+    if (isNaN(raw)) return;
+    const mn = parseFloat(slider.min), mx = parseFloat(slider.max);
+    const clamped = Math.min(mx, Math.max(mn, raw));
+    slider.value = clamped;
+    handleScaleInput(clamped);
+  });
+
+  /* Clamp + snap on blur */
+  numBox.addEventListener('blur', () => {
+    let raw = parseFloat(numBox.value);
+    const mn = parseFloat(slider.min), mx = parseFloat(slider.max);
+    if (isNaN(raw)) raw = S.scale;
+    raw = Math.min(mx, Math.max(mn, raw));
+    slider.value = raw;
+    handleScaleInput(raw);
+    if (activeSnap) startSnapFade();
+  });
+})();
+sl('s-bevel',  'v-bevel',  v => parseFloat(v), v => { S.bevel  = v; if(S.svgText) buildIcon(); }, v => v.toFixed(1));
+sl('s-smooth', 'v-smooth', v => parseInt(v),   v => { S.smooth = v; if(S.svgText) buildIcon(); });
+sl('s-hdri-i', 'v-hdri-i', v => parseFloat(v), v => { S.hdriI  = v; applyMat(); },             v => v.toFixed(1));
+sl('s-hdri-r', 'v-hdri-r', v => parseInt(v),   v => {
+  S.hdriR = v;
+  try { scene.environmentRotation.y = v * Math.PI/180; } catch(_){}
+});
+
+/* ══════ GRID ══════ */
+const gridTogglePill = document.getElementById('grid-toggle-pill');
+const gridTypePicker = document.getElementById('grid-type-picker');
+
+function applyGridToggle() {
+  if (S.gridActive) {
+    gridTogglePill.classList.add('on');
+    gridTypePicker.style.opacity       = '1';
+    gridTypePicker.style.pointerEvents = 'auto';
+    S.grid = S.gridType;
+  } else {
+    gridTogglePill.classList.remove('on');
+    gridTypePicker.style.opacity       = '0.35';
+    gridTypePicker.style.pointerEvents = 'none';
+    S.grid = 'off';
+  }
+  drawGrid();
+}
+
+gridTogglePill.addEventListener('click', () => {
+  S.gridActive = !S.gridActive;
+  applyGridToggle();
+});
+
+// Set default active type highlight
+document.querySelectorAll('[data-grid]').forEach(b => {
+  if (b.dataset.grid === S.gridType) b.classList.add('on');
+  b.addEventListener('click', () => {
+    document.querySelectorAll('[data-grid]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    S.gridType = b.dataset.grid;
+    if (S.gridActive) { S.grid = S.gridType; drawGrid(); }
+  });
+});
+
+/* ══════ BACKGROUND ══════ */
+document.querySelectorAll('[data-bg]').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('[data-bg]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    S.bg = b.dataset.bg;
+    applyBg();
+  });
+});
+
+/* ══════ TRANSPARENT ══════ */
+const tPill = document.getElementById('transparent-pill');
+tPill.addEventListener('click', () => {
+  S.transparent = !S.transparent;
+  tPill.classList.toggle('on', S.transparent);
+  applyBg();
+});
+
+/* ══════ EXPORT MODAL ══════ */
+const modal     = document.getElementById('export-modal');
+const expBtn    = document.getElementById('export-btn');
+const closeBtn  = document.getElementById('modal-close');
+const cancelBtn = document.getElementById('modal-cancel');
+const confirmBtn= document.getElementById('modal-confirm');
+
+let expFmt = 'png', expSz = 1024;
+
+// Default selections
+document.querySelector('[data-fmt="png"]').classList.add('on');
+document.querySelector('[data-sz="1024"]').classList.add('on');
+
+// Format pick
+document.querySelectorAll('.fmt-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.fmt-btn').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    expFmt = b.dataset.fmt;
+  });
+});
+
+// Size pick
+document.querySelectorAll('.size-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.size-btn').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    expSz = parseInt(b.dataset.sz);
+  });
+});
+
+function openModal()  { modal.classList.add('open'); }
+function closeModal() { modal.classList.remove('open'); setTimeout(resetExportUI, 300); }
+
+expBtn.addEventListener('click', openModal);
+closeBtn.addEventListener('click', closeModal);
+cancelBtn.addEventListener('click', closeModal);
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+
+/* ── Progress UI helpers ── */
+const progressWrap  = document.getElementById('exp-progress');
+const progressLbl   = document.getElementById('exp-progress-lbl');
+const progressPct   = document.getElementById('exp-progress-pct');
+const progressFill  = document.getElementById('exp-bar-fill');
+const completeWrap  = document.getElementById('exp-complete');
+const expBtnLbl     = document.getElementById('exp-btn-lbl');
+const expBtnIcon    = document.getElementById('exp-icon');
+
+function setProgress(pct, label) {
+  progressFill.style.width = pct + '%';
+  progressPct.textContent  = Math.round(pct) + '%';
+  if (label) progressLbl.textContent = label;
+}
+
+function resetExportUI() {
+  progressWrap.classList.remove('visible');
+  completeWrap.classList.remove('visible');
+  progressFill.style.width = '0%';
+  progressPct.textContent  = '0%';
+  progressLbl.textContent  = 'Preparing…';
+  confirmBtn.disabled = false;
+  expBtnLbl.textContent = 'Export Now';
+  expBtnIcon.style.display = '';
+}
+
+function yield_() { return new Promise(r => setTimeout(r, 0)); }
+
+async function doExport() {
+  if (!iconMesh) { closeModal(); return; }
+
+  /* Lock UI */
+  confirmBtn.disabled = true;
+  cancelBtn.disabled  = true;
+  expBtnLbl.textContent = 'Exporting…';
+  expBtnIcon.style.display = 'none';
+  completeWrap.classList.remove('visible');
+  progressWrap.classList.add('visible');
+  setProgress(0, 'Preparing…');
+  await yield_();
+
+  const OUT  = expSz;
+  const OVER = Math.max(OUT * 2, 1024);
+  const ow = renderer.domElement.width, oh = renderer.domElement.height;
+  const oAsp = camera.aspect;
+
+  /* Phase 1 — Render + capture synchronously (MUST not yield between these) */
+  setProgress(5, 'Rendering…');
+  await yield_(); // only yield BEFORE render, not after
+
+  renderer.setClearColor(0x000000, 0);
+  camera.aspect = 1; camera.updateProjectionMatrix();
+  renderer.setSize(OVER, OVER);
+  renderer.render(scene, camera);
+
+  // ↓ Read pixels & copy canvas IMMEDIATELY — no yield between render and capture
+  const gl  = renderer.getContext();
+  const buf = new Uint8Array(OVER * OVER * 4);
+  gl.readPixels(0, 0, OVER, OVER, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+
+  const tmp = document.createElement('canvas');
+  tmp.width = OVER; tmp.height = OVER;
+  tmp.getContext('2d').drawImage(renderer.domElement, 0, 0);
+
+  // Restore renderer size immediately after capture
+  renderer.setSize(ow, oh);
+  camera.aspect = oAsp; camera.updateProjectionMatrix();
+
+  setProgress(30, 'Scanning bounds…');
+  await yield_();
+
+  /* Phase 2 — Pixel scan in row-batches (30→85%) */
+  let x0 = OVER, x1 = 0, y0 = OVER, y1 = 0;
+  const BATCH = Math.ceil(OVER / 20);
+  for (let chunk = 0; chunk < 20; chunk++) {
+    const gyStart = chunk * BATCH;
+    const gyEnd   = Math.min(gyStart + BATCH, OVER);
+    for (let gy = gyStart; gy < gyEnd; gy++) {
+      for (let gx = 0; gx < OVER; gx++) {
+        if (buf[(gy * OVER + gx) * 4 + 3] > 8) {
+          x0 = Math.min(x0, gx); x1 = Math.max(x1, gx);
+          const cy = OVER - 1 - gy;
+          y0 = Math.min(y0, cy); y1 = Math.max(y1, cy);
+        }
+      }
+    }
+    setProgress(30 + (chunk / 20) * 55, 'Scanning bounds…');
+    await yield_();
+  }
+
+  /* Phase 3 — Crop & encode (85→95%) */
+  setProgress(87, 'Compositing…');
+  await yield_();
+
+  const out = document.createElement('canvas');
+  out.width = OUT; out.height = OUT;
+  const ctx = out.getContext('2d');
+  if (!S.transparent) { ctx.fillStyle = BG_COLORS[S.bg]; ctx.fillRect(0, 0, OUT, OUT); }
+
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+
+  // Maintain original aspect ratio — fit inside square, centered
+  const aspect = cw / ch;
+  let dw, dh, dx, dy;
+  if (aspect >= 1) {          // wider or square
+    dw = OUT;
+    dh = Math.round(OUT / aspect);
+    dx = 0;
+    dy = Math.round((OUT - dh) / 2);
+  } else {                    // taller
+    dh = OUT;
+    dw = Math.round(OUT * aspect);
+    dy = 0;
+    dx = Math.round((OUT - dw) / 2);
+  }
+  ctx.drawImage(tmp, x0, y0, cw, ch, dx, dy, dw, dh);
+
+  setProgress(94, 'Encoding…');
+  await yield_();
+
+  const mime    = expFmt === 'jpeg' ? 'image/jpeg' : expFmt === 'webp' ? 'image/webp' : 'image/png';
+  const quality = expFmt === 'png' ? undefined : 0.92;
+  const ext     = expFmt === 'jpeg' ? 'jpg' : expFmt;
+  const url     = out.toDataURL(mime, quality);
+
+  /* Phase 4 — Download (95→100%) */
+  setProgress(97, 'Downloading…');
+  await yield_();
+
+  const a = Object.assign(document.createElement('a'), {
+    href: url, download: `icon-${OUT}px.${ext}`
+  });
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+
+  /* Complete */
+  setProgress(100, 'Done!');
+  await yield_();
+  progressWrap.classList.remove('visible');
+  completeWrap.classList.add('visible');
+  expBtnLbl.textContent = '✓ Downloaded';
+  cancelBtn.disabled = false;
+
+  /* Auto-close after 1.8s */
+  setTimeout(() => { closeModal(); resetExportUI(); }, 1800);
+}
+
+confirmBtn.addEventListener('click', doExport);
+</script>
+</body>
+</html>
